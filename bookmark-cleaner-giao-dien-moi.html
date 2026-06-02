@@ -1,0 +1,962 @@
+
+<!DOCTYPE html>
+<html lang="vi"><head>
+  <meta charset="UTF-8">
+  <title>Dọn Dấu Trang + Tìm kiếm &amp; Cây thư mục</title>
+  <style>
+    :root {
+      --bg: #fff8f1;
+      --bg-soft: #fffdf9;
+      --card: rgba(255, 255, 255, 0.86);
+      --card-strong: #ffffff;
+      --text: #25211d;
+      --muted: #7a6b5f;
+      --line: rgba(184, 118, 61, 0.18);
+      --accent: #f28b3c;
+      --accent-2: #ffb36b;
+      --accent-soft: rgba(242, 139, 60, 0.12);
+      --danger: #d94b4b;
+      --danger-soft: rgba(217, 75, 75, 0.1);
+      --shadow: 0 18px 45px rgba(111, 71, 32, 0.12);
+      --radius: 18px;
+      --highlight: #ffe08a;
+    }
+
+    body.dark {
+      --bg: #15120f;
+      --bg-soft: #1d1915;
+      --card: rgba(31, 27, 23, 0.9);
+      --card-strong: #241f1a;
+      --text: #f5eee7;
+      --muted: #b8a89a;
+      --line: rgba(255, 179, 107, 0.18);
+      --accent: #ff9b4a;
+      --accent-2: #ffc078;
+      --accent-soft: rgba(255, 155, 74, 0.16);
+      --danger: #ff6b6b;
+      --danger-soft: rgba(255, 107, 107, 0.14);
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.25);
+      --highlight: #805f16;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(255, 179, 107, 0.22), transparent 34%),
+        linear-gradient(180deg, var(--bg), var(--bg-soft));
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(242, 139, 60, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(242, 139, 60, 0.035) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, black, transparent 82%);
+    }
+
+    header {
+      position: sticky;
+      top: 12px;
+      z-index: 1000;
+      width: min(1180px, calc(100% - 24px));
+      margin: 12px auto 18px;
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .app-title {
+      width: 100%;
+      margin: 0 0 6px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+    }
+
+    .app-title h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.5vw, 2rem);
+      line-height: 1.15;
+      letter-spacing: -0.04em;
+    }
+
+    .app-title p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .app-badge {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--line);
+      font-weight: 700;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    input,
+    button,
+    label {
+      margin: 0;
+      font: inherit;
+    }
+
+    input[type="file"],
+    input[type="text"] {
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--card-strong);
+      color: var(--text);
+      outline: none;
+      transition: 0.2s ease;
+    }
+
+    input[type="file"] {
+      max-width: 230px;
+      padding: 9px 12px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    #searchBox {
+      flex: 1 1 280px;
+      width: auto !important;
+      padding: 0 16px;
+    }
+
+    input[type="text"]:focus,
+    input[type="file"]:hover {
+      border-color: rgba(242, 139, 60, 0.55);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    button {
+      min-height: 42px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--card-strong);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 700;
+      box-shadow: 0 8px 18px rgba(96, 60, 26, 0.06);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(242, 139, 60, 0.55);
+      box-shadow: 0 12px 24px rgba(96, 60, 26, 0.11);
+      background: var(--accent-soft);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button[onclick="processFile()"],
+    button[onclick="downloadFile()"] {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border: 0;
+    }
+
+    button[onclick="deleteCheckedLinks()"],
+    button[onclick="deleteCheckedFolders()"] {
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    label {
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--card-strong);
+      color: var(--muted);
+      font-weight: 650;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    #status {
+      width: 100%;
+      margin-top: 4px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      border: 1px dashed var(--line);
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 650;
+    }
+
+    #treeView {
+      width: min(1180px, calc(100% - 24px));
+      margin: 0 auto 32px;
+      padding: 0 0 20px !important;
+    }
+
+    ul {
+      list-style: none;
+      padding-left: 18px;
+      margin: 8px 0 0;
+    }
+
+    li {
+      margin: 8px 0;
+    }
+
+    .folder {
+      display: block;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--card);
+      box-shadow: 0 12px 30px rgba(96, 60, 26, 0.07);
+      overflow: hidden;
+      animation: fadeUp 0.28s ease both;
+    }
+
+    .folder > .check-folder {
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .folder > span.folder-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.01em;
+      user-select: none;
+    }
+
+    .folder > span.folder-label:hover {
+      color: var(--accent);
+    }
+
+    .folder > ul {
+      margin-top: 12px;
+      padding-left: 12px;
+      border-left: 2px solid var(--line);
+    }
+
+    .link-item {
+      display: flex !important;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 14px;
+      transition: 0.18s ease;
+    }
+
+    .link-item:hover {
+      background: var(--accent-soft);
+      transform: translateX(2px);
+    }
+
+    .link-item[style*="display: none"] {
+      display: none !important;
+    }
+
+    .link-title {
+      margin-left: 0;
+      color: #b85a1d;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+      font-weight: 650;
+      line-height: 1.45;
+    }
+
+    body.dark .link-title {
+      color: #ffb36b;
+    }
+
+    .link-title:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .highlight {
+      background-color: var(--highlight);
+      border-radius: 6px;
+      padding: 0 3px;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 760px) {
+      header {
+        top: 8px;
+        width: min(100% - 16px, 1180px);
+        margin-top: 8px;
+        padding: 12px;
+        border-radius: 20px;
+      }
+
+      .app-title {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .app-badge {
+        align-self: flex-start;
+      }
+
+      input[type="file"],
+      #searchBox,
+      button,
+      label {
+        width: 100%;
+        max-width: none;
+        justify-content: center;
+      }
+
+      #treeView {
+        width: min(100% - 16px, 1180px);
+      }
+
+      .folder {
+        padding: 12px;
+        border-radius: 16px;
+      }
+
+      .folder > ul {
+        padding-left: 8px;
+      }
+
+      .link-item {
+        padding: 9px 6px;
+      }
+    }
+	.file-upload input {
+  display: none;
+}
+
+.file-upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 16px;
+  border-radius: 999px;
+  background: #fff7f0;
+  color: #9a4b1f;
+  border: 1px solid #f3d8c5;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  white-space: nowrap;
+}
+
+.file-upload:hover {
+  background: #ffefe1;
+  transform: translateY(-1px);
+}
+
+.file-name {
+  color: #7b6f66;
+  font-size: 0.95rem;
+  max-width: 160px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+  </style>
+</head>
+<body class="">
+  <header>
+    <div class="app-title">
+      <div>
+        <h1>Dọn dẹp dấu trang chuyên nghiệp</h1>
+        <p>Tìm kiếm, lọc, xoá và xuất bookmark nhanh hơn — Một sản phẩm của sandealtot.com</p>
+      </div>
+      <span class="app-badge">Bookmark Cleaner</span>
+    </div>
+    <label class="file-upload">
+  <input type="file" id="fileInput" accept=".html">
+  <span>Chọn tệp</span>
+</label>
+<span id="fileName" class="file-name">Chưa có tệp nào</span>
+    <button onclick="processFile()">Xử lý &amp; Hiển thị</button>
+    <input type="text" id="searchBox" oninput="filterLinks()" placeholder="Tìm theo tiêu đề link..." style="width: 50%;">
+    <button onclick="clearSearch()">🧹 Xóa tìm kiếm</button>
+    <label><input type="checkbox" id="darkModeToggle" onchange="toggleDarkMode()"> Dark mode</label>
+    <label><input type="checkbox" id="highlightToggle" checked=""> Highlight kết quả</label>
+    <button onclick="toggleAllFolders()">Thu gọn/Mở rộng tất cả</button>
+    <button onclick="deleteCheckedLinks()">❌ Xóa link đã chọn</button>
+    <button onclick="deleteCheckedFolders()">🗑️ Xóa thư mục đã chọn</button>
+    <button onclick="downloadFile()">💾 Lưu HTML</button>
+    <button onclick="downloadCSV()">📄 Lưu CSV</button>
+    <button onclick="downloadJSON()">📦 Lưu JSON</button>
+	<button onclick="downloadCheckedCSV()">💾 Lưu mục chọn CSV</button>
+<button onclick="downloadCheckedJSON()">📦 Lưu mục chọn JSON</button>
+<button onclick="downloadCheckedHTML()">🌐 Lưu mục chọn HTML</button>
+<button onclick="downloadCheckedonlyHTML()">🌐 Chỉ lưu</button>
+<button onclick="toggleAllCheckboxes()">
+  ☑️ Check / Uncheck tất cả
+</button>
+    <div id="status">Tổng link: 1, Khớp: 1</div>
+  </header>
+
+<div id="treeView" style="padding: 20px;">
+    <li class="folder" style="display: block;">
+        <input type="checkbox" class="check-folder"><span class="folder-label">▶ Hướng dẫn sử dụng</span>
+        <ul class="">
+            <li class="link-item" style="display: list-item;">
+                <input type="checkbox" class="check-link"><a href="#" class="link-title">Bước 1: Chọn tệp</a></li>
+            <li class="link-item" style="display: list-item;">
+                <input type="checkbox" class="check-link"><a href="#" class="link-title">Bước 2: Xử lý & hiển thị</a></li>
+            <li class="link-item" style="display: list-item;">
+                <input type="checkbox" class="check-link"><a href="#" class="link-title">Bước 3: Nhập từ khóa tìm kiếm, app sẽ tự động lọc các link phù hợp</a></li>
+            <li class="link-item" style="display: list-item;">
+                <input type="checkbox" class="check-link"><a href="#" class="link-title">Dark mode: Chỉnh sáng tối</a></li>
+            <li class="link-item" style="display: list-item;">
+                <input type="checkbox" class="check-link"><a href="#" class="link-title">Highlight: Làm nổi bật kết quả</a></li>
+        </ul>
+        <ul class=""></ul>
+    </li>
+    <li class="folder" style="display: block;">
+        <input type="checkbox" class="check-folder"><span class="folder-label">▶ sandealtot.com</span>
+        <ul class="">
+            <li class="link-item" style="display: list-item;">
+                <input type="checkbox" class="check-link"><a href="https://sandealtot.com" target="_blank" class="link-title">Tổng hợp deal cho ai cần nhé</a></li>
+        </ul>
+        <ul class=""></ul>
+    </li>
+</div>
+
+  <script>
+    let finalHtml = "";
+
+    function toggleDarkMode() {
+      document.body.classList.toggle("dark", document.getElementById("darkModeToggle").checked);
+    }
+
+    function clearSearch() {
+      document.getElementById("searchBox").value = "";
+      filterLinks();
+    }
+
+    function processFile() {
+      const input = document.getElementById("fileInput");
+      if (!input.files.length) return alert("Vui lòng chọn file HTML bookmarks.");
+
+      const file = input.files[0];
+      const reader = new FileReader();
+
+      reader.onload = function (event) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(event.target.result, "text/html");
+
+        const seen = new Set();
+        const domainFolders = new Map();
+        const rootDL = document.createElement("DL");
+
+        doc.querySelectorAll("dl > p").forEach(p => p.remove());
+
+        const anchors = doc.querySelectorAll("a");
+        anchors.forEach(a => {
+          const href = a.getAttribute("href");
+          if (!href || seen.has(href)) {
+            const dt = a.closest("dt");
+            if (dt) dt.remove();
+            return;
+          }
+          seen.add(href);
+
+          try {
+            const url = new URL(href);
+            const domain = url.hostname.replace(/^www\./, '');
+            let folderDL = domainFolders.get(domain);
+
+            if (!folderDL) {
+              const dt = document.createElement("DT");
+              const h3 = document.createElement("H3");
+              h3.textContent = domain;
+              folderDL = document.createElement("DL");
+              dt.appendChild(h3);
+              dt.appendChild(folderDL);
+              rootDL.appendChild(dt);
+              domainFolders.set(domain, folderDL);
+            }
+
+            const dt = a.closest("dt");
+            if (dt) folderDL.appendChild(dt);
+          } catch (e) {}
+        });
+
+        function removeEmptyFolders(root) {
+          const folders = root.querySelectorAll("dl");
+          folders.forEach(dl => {
+            const hasContent = dl.querySelector("dt");
+            if (!hasContent) {
+              const dt = dl.closest("dt");
+              if (dt) dt.remove();
+              else dl.remove();
+            }
+          });
+        }
+        removeEmptyFolders(rootDL);
+
+        const header = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<!-- This is an automatically generated file.
+     It will be read and overwritten.
+     DO NOT EDIT! -->
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+<TITLE>Bookmarks</TITLE>
+<H1>Bookmarks</H1>\n`;
+
+        finalHtml = header + rootDL.outerHTML;
+
+        renderTreeView(rootDL);
+      };
+
+      reader.readAsText(file);
+    }
+
+    function renderTreeView(rootDL) {
+      const treeView = document.getElementById("treeView");
+      treeView.innerHTML = "";
+      const ul = document.createElement("ul");
+
+      rootDL.querySelectorAll(":scope > dt").forEach(folderDT => {
+        const h3 = folderDT.querySelector("h3");
+        const folderDL = folderDT.querySelector("dl");
+        const folderLi = document.createElement("li");
+        folderLi.classList.add("folder");
+
+        const folderLabel = document.createElement("span");
+        folderLabel.classList.add("folder-label");
+        folderLabel.textContent = "▶ " + h3.textContent;
+
+        const ulChild = document.createElement("ul");
+        Array.from(folderDL.querySelectorAll("a")).forEach(a => {
+          const li = document.createElement("li");
+          li.className = "link-item";
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.className = "check-link";
+          const link = document.createElement("a");
+          link.href = a.href;
+          link.textContent = a.textContent;
+          link.target = "_blank";
+          link.className = "link-title";
+          li.appendChild(checkbox);
+          li.appendChild(link);
+          ulChild.appendChild(li);
+        });
+
+        ulChild.classList.add("hidden");
+        folderLabel.onclick = () => ulChild.classList.toggle("hidden");
+
+        const folderCheckbox = document.createElement("input");
+        folderCheckbox.type = "checkbox";
+        folderCheckbox.className = "check-folder";
+        folderLi.appendChild(folderCheckbox);
+        folderLi.appendChild(folderLabel);
+        folderLi.appendChild(ulChild);
+        ul.appendChild(folderLi);
+      });
+
+      treeView.appendChild(ul);
+      updateStatus();
+    }
+
+    function filterLinks() {
+      const keyword = document.getElementById("searchBox").value.toLowerCase();
+      const highlight = document.getElementById("highlightToggle").checked;
+      const folders = Array.from(document.querySelectorAll(".folder"));
+      const matchFolders = [];
+      let matchCount = 0;
+
+      folders.forEach(folder => {
+        let matched = false;
+        const links = folder.querySelectorAll(".link-item");
+        links.forEach(link => {
+          const anchor = link.querySelector("a");
+          const text = anchor.textContent;
+          const match = text.toLowerCase().includes(keyword);
+          if (highlight && match && keyword) {
+            anchor.innerHTML = text.replace(new RegExp(`(${keyword})`, "gi"), '<span class="highlight">$1</span>');
+          } else {
+            anchor.innerHTML = text;
+          }
+          link.style.display = match ? "list-item" : "none";
+          if (match) {
+            matched = true;
+            matchCount++;
+          }
+        });
+
+        const ul = folder.querySelector("ul");
+        folder.style.display = matched || !keyword ? "block" : "none";
+        if (matched) ul.classList.remove("hidden");
+        if (matched) matchFolders.push(folder);
+      });
+
+      const treeView = document.getElementById("treeView");
+      const allFolders = Array.from(treeView.querySelectorAll(".folder"));
+      treeView.innerHTML = "";
+      matchFolders.concat(allFolders.filter(f => !matchFolders.includes(f))).forEach(f => treeView.appendChild(f));
+
+      updateStatus(matchCount);
+    }
+
+    function updateStatus(match = null) {
+      const total = document.querySelectorAll(".link-item").length;
+      const shown = match !== null ? match : total;
+      document.getElementById("status").textContent = `Tổng link: ${total}, Khớp: ${shown}`;
+    }
+
+    function toggleAllFolders() {
+      document.querySelectorAll(".folder ul").forEach(ul => {
+        ul.classList.toggle("hidden");
+      });
+    }
+
+    function deleteCheckedLinks() {
+      const checked = document.querySelectorAll(".check-link:checked");
+      checked.forEach(box => box.closest("li").remove());
+      updateStatus();
+    }
+
+    function deleteCheckedFolders() {
+      const checked = document.querySelectorAll(".check-folder:checked");
+      checked.forEach(box => box.closest("li.folder").remove());
+      updateStatus();
+    }
+
+    function downloadFile() {
+      const html = document.documentElement.outerHTML;
+      const blob = new Blob([html], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bookmarks_modified.html";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+function downloadCSV() {
+  let csv = "Folder,Title,URL\n";
+
+  document.querySelectorAll(".folder").forEach(folder => {
+    const folderName = folder.querySelector(".folder-label").textContent.trim();
+
+    folder.querySelectorAll(".link-item").forEach(linkItem => {
+      const a = linkItem.querySelector("a");
+
+      const title = `"${a.textContent.replace(/"/g, '""')}"`;
+      const url = `"${a.href}"`;
+
+      csv += `"${folderName}",${title},${url}\n`;
+    });
+  });
+
+  // THÊM BOM UTF-8 để Excel đọc đúng tiếng Việt
+  const blob = new Blob(
+    ["\uFEFF" + csv],
+    { type: "text/csv;charset=utf-8;" }
+  );
+
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "bookmarks.csv";
+  link.click();
+}
+
+    function downloadJSON() {
+      const data = [];
+      document.querySelectorAll(".link-item a").forEach(link => {
+        data.push({ title: link.textContent, url: link.href });
+      });
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bookmarks.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+	document.getElementById("fileInput").addEventListener("change", function () {
+  const fileName = this.files[0]?.name || "Chưa có tệp nào";
+  document.getElementById("fileName").textContent = fileName;
+});
+function getCheckedBookmarks() {
+  const data = [];
+
+  document.querySelectorAll(".link-item").forEach(item => {
+    const checkbox = item.querySelector(".check-link");
+    const a = item.querySelector("a");
+
+    if (checkbox && checkbox.checked && a) {
+      const folder = item.closest(".folder");
+      const folderName = folder
+        ? folder.querySelector(".folder-label").textContent.replace("▶", "").replace("▼", "").trim()
+        : "Chưa phân loại";
+
+      data.push({
+        folder: folderName,
+        title: a.textContent.trim(),
+        url: a.href
+      });
+    }
+  });
+
+  return data;
+}
+
+function downloadCheckedCSV() {
+  const data = getCheckedBookmarks();
+
+  if (!data.length) {
+    alert("Bạn chưa đánh dấu mục nào.");
+    return;
+  }
+
+  let csv = "Folder,Title,URL\n";
+
+  data.forEach(item => {
+    csv += `"${item.folder.replace(/"/g, '""')}","${item.title.replace(/"/g, '""')}","${item.url}"\n`;
+  });
+
+  const blob = new Blob(["\uFEFF" + csv], {
+    type: "text/csv;charset=utf-8;"
+  });
+
+  downloadBlob(blob, "bookmarks-da-chon.csv");
+}
+
+function downloadCheckedJSON() {
+  const data = getCheckedBookmarks();
+
+  if (!data.length) {
+    alert("Bạn chưa đánh dấu mục nào.");
+    return;
+  }
+
+  const blob = new Blob(
+    [JSON.stringify(data, null, 2)],
+    { type: "application/json;charset=utf-8;" }
+  );
+
+  downloadBlob(blob, "bookmarks-da-chon.json");
+}
+
+function downloadCheckedHTML() {
+  const checkedItems = document.querySelectorAll(".check-link:checked");
+
+  if (!checkedItems.length) {
+    alert("Bạn chưa đánh dấu mục nào.");
+    return;
+  }
+
+  // Clone toàn bộ document hiện tại
+  const clonedDoc = document.documentElement.cloneNode(true);
+
+  // Xóa các link chưa được chọn
+  clonedDoc.querySelectorAll(".link-item").forEach(item => {
+    const checkbox = item.querySelector(".check-link");
+
+    if (!checkbox || !checkbox.checked) {
+      item.remove();
+    }
+  });
+
+  // Xóa folder rỗng
+  clonedDoc.querySelectorAll(".folder").forEach(folder => {
+    const links = folder.querySelectorAll(".link-item");
+
+    if (links.length === 0) {
+      folder.remove();
+    }
+  });
+
+  // Bỏ tick checkbox trong file export cho sạch
+  clonedDoc.querySelectorAll("input[type='checkbox']").forEach(cb => {
+    cb.checked = false;
+  });
+
+  // Tạo HTML hoàn chỉnh
+  const finalHTML =
+    "<!DOCTYPE html>\n" + clonedDoc.outerHTML;
+
+  const blob = new Blob(
+    [finalHTML],
+    { type: "text/html;charset=utf-8;" }
+  );
+
+  downloadBlob(blob, "bookmark-da-chon-full-app.html");
+}
+
+function downloadBlob(blob, fileName) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+function escapeHTML(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+function downloadCheckedonlyHTML() {
+  const data = getCheckedBookmarks();
+
+  if (!data.length) {
+    alert("Bạn chưa đánh dấu mục nào.");
+    return;
+  }
+
+  const grouped = {};
+
+  data.forEach(item => {
+    if (!grouped[item.folder]) grouped[item.folder] = [];
+    grouped[item.folder].push(item);
+  });
+
+  let html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<meta charset="UTF-8">
+<title>Bookmarks đã chọn</title>
+<h1>Bookmarks đã chọn</h1>
+<dl><p>
+`;
+
+  Object.keys(grouped).forEach(folder => {
+    html += `  <dt><h3>${escapeHTML(folder)}</h3>\n  <dl><p>\n`;
+
+    grouped[folder].forEach(item => {
+      html += `    <dt><a href="${escapeHTML(item.url)}">${escapeHTML(item.title)}</a>\n`;
+    });
+
+    html += `  </dl><p>\n`;
+  });
+
+  html += `</dl><p>`;
+
+  const blob = new Blob([html], {
+    type: "text/html;charset=utf-8;"
+  });
+
+  downloadBlob(blob, "bookmarks-da-chon.html");
+}
+document.addEventListener("change", function (e) {
+
+  // CHECK THƯ MỤC => CHECK TOÀN BỘ LINK CON
+  if (e.target.classList.contains("check-folder")) {
+
+    const folder = e.target.closest(".folder");
+    const checked = e.target.checked;
+
+    folder.querySelectorAll(".check-link").forEach(linkCheckbox => {
+      linkCheckbox.checked = checked;
+    });
+
+    // nếu có thư mục con thì check luôn
+    folder.querySelectorAll(".check-folder").forEach(folderCheckbox => {
+      folderCheckbox.checked = checked;
+    });
+  }
+
+  // CHECK LINK CON => UPDATE TRẠNG THÁI FOLDER
+  if (e.target.classList.contains("check-link")) {
+
+    const folder = e.target.closest(".folder");
+
+    if (!folder) return;
+
+    const allLinks = folder.querySelectorAll(".check-link");
+    const checkedLinks = folder.querySelectorAll(".check-link:checked");
+
+    const folderCheckbox = folder.querySelector(".check-folder");
+
+    if (folderCheckbox) {
+      folderCheckbox.checked =
+        allLinks.length === checkedLinks.length;
+    }
+  }
+
+});
+let allChecked = false;
+
+function toggleAllCheckboxes() {
+
+  allChecked = !allChecked;
+
+  // check toàn bộ folder
+  document.querySelectorAll(".check-folder").forEach(cb => {
+    cb.checked = allChecked;
+  });
+
+  // check toàn bộ link
+  document.querySelectorAll(".check-link").forEach(cb => {
+    cb.checked = allChecked;
+  });
+
+}
+  </script>
+
+
+</body></html>
